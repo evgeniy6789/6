@@ -1135,6 +1135,7 @@
             font-weight: bold;
         }
 
+        /* ===== Адаптация блока выбора населённого пункта ===== */
         @media (max-width: 768px) {
             .weather-header {
                 flex-wrap: wrap;
@@ -1199,6 +1200,7 @@
             }
         }
 
+        /* ===== Подсказки населённых пунктов ===== */
         .weather-city-select {
             position: relative;
         }
@@ -1350,7 +1352,7 @@
 
         <div class="calendar theme-sea" id="calendarSingle">
             <div class="cal-header">
-                <div class="cal-title">Подробности выбранной даты</div>
+                <div class="cal-title"></div>
             </div>
 
             <div class="content">
@@ -1393,7 +1395,7 @@
         <div class="glass weather-glass">
             <div class="content">
                 <div class="weather-header">
-                    <div class="weather-title">Погода</div>
+                    <div class="weather-title"></div>
                     <div class="weather-city-select">
                         <span class="city-icon">📍</span>
                         <input id="weatherCityInput" type="text" placeholder="Город, посёлок, деревня..."
@@ -1461,13 +1463,11 @@
 
                 <div id="hour-nav">
                     <button id="hour-prev">‹</button>
-                    <span class="hour-title">Почасовой прогноз</span>
                     <button id="hour-next">›</button>
                 </div>
 
                 <div class="weather-hourly-scroll" id="weatherHourlyContainer"></div>
 
-                <div class="weather-hourly-title">Прогноз на 7 дней</div>
                 <div class="weather-hourly-scroll" id="weatherSevenDaysContainer"></div>
             </div>
         </div>
@@ -2153,26 +2153,58 @@
         const weatherHourlyContainer = document.querySelector("#weatherHourlyContainer");
 
         let lastCityName = localStorage.getItem("weatherCityName") || "Куртамыш";
+        if (/[A-Za-z]/.test(lastCityName)) lastCityName = "Куртамыш";
+        let currentCityLabel = "";
+
+        function normalizeRegion(region, cityName) {
+            if (!region) return "";
+            const r = region.trim();
+            const city = (cityName || "").trim().toLowerCase();
+
+            if (city === "ставрополь" && /^ставрополь/i.test(r)) {
+                return "Ставропольский край";
+            }
+
+            if (/область|край|республика|округ|автоном/i.test(r)) {
+                return r.replace(/область/gi, (m) => m.toLowerCase());
+            }
+            return `${r} область`;
+        }
+
+        function buildNominationLabel(r) {
+            const a = r.address || {};
+            const city = a.city || a.town || a.village || a.municipality || r.name || "";
+            const region = a.state || a.region || "";
+            const country = a.country || "";
+
+            if (city && region && country) {
+                if (city.toLowerCase() === region.toLowerCase()) {
+                    return [city, country].filter(Boolean).join(", ");
+                }
+                return [city, region, country].filter(Boolean).join(", ");
+            }
+            return r.display_name || "";
+        }
 
         async function geocodeCity(name) {
-            // Сначала пробуем Open-Meteo Geocoding
             try {
                 const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=ru&format=json`;
                 const res = await fetch(url);
                 const data = await res.json();
                 if (data.results && data.results.length) {
                     const r = data.results[0];
-                    return {
-                        lat: r.latitude,
-                        lon: r.longitude,
-                        label: [r.name, r.admin1, r.country].filter(Boolean).join(", ")
-                    };
+                    if (!/[A-Za-z]/.test(r.name)) {
+                        return {
+                            lat: r.latitude,
+                            lon: r.longitude,
+                            label: [r.name, normalizeRegion(r.admin1, r.name), r.country].filter(Boolean).join(", ")
+                        };
+                    }
                 }
-            } catch (e) { /* пробуем следующий источник */}
+            } catch (e) { }
 
-            // Fallback: Nominatim (лучше находит деревни и посёлки)
             try {
-                const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name)}&format=json&limit=1&accept-language=ru`;
+                const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name)}&format=json&limit=1&accept-language=ru&addressdetails=1`;
                 const res = await fetch(url, {headers: {"Accept": "application/json"}});
                 const data = await res.json();
                 if (data && data.length) {
@@ -2180,10 +2212,10 @@
                     return {
                         lat: parseFloat(r.lat),
                         lon: parseFloat(r.lon),
-                        label: r.display_name
+                        label: buildNominationLabel(r)
                     };
                 }
-            } catch (e) { /* не найдено */}
+            } catch (e) { }
 
             return null;
         }
@@ -2197,11 +2229,8 @@
             }
             lastCityName = name;
             localStorage.setItem("weatherCityName", name);
+            currentCityLabel = city.label;
             await loadWeather(city.lat, city.lon);
-
-            if (weatherCurrentDesc) {
-                weatherCurrentDesc.textContent = `${city.label} — ${weatherCurrentDesc.textContent}`;
-            }
         }
 
         const citySuggestions = document.querySelector("#citySuggestions");
@@ -2223,12 +2252,19 @@
                 const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=ru&format=json`;
                 const res = await fetch(url);
                 const data = await res.json();
-                const results = (data.results || []).map(r => ({
-                    lat: r.latitude,
-                    lon: r.longitude,
-                    name: r.name,
-                    label: [r.name, r.admin1, r.country].filter(Boolean).join(", ")
-                }));
+                const results = (data.results || [])
+                    .map(r => ({
+                        lat: r.latitude,
+                        lon: r.longitude,
+                        name: (r.name || "").trim(),
+                        label: [r.name, normalizeRegion(r.admin1, r.name), r.country].filter(Boolean).join(", ").trim()
+                    }))
+                    .filter(item => {
+                        if (!item.name || !item.label) return false;
+                        if (!isFinite(item.lat) || !isFinite(item.lon)) return false;
+                        if (/[A-Za-z]/.test(item.name) || /[A-Za-z]/.test(item.label)) return false;
+                        return true;
+                    });
                 renderCitySuggestions(results);
             } catch (e) {
                 citySuggestions.classList.remove("show");
@@ -2269,18 +2305,18 @@
         function selectSuggestion(idx) {
             const item = suggestionItems[idx];
             if (!item) return;
-            if (weatherCityInput) weatherCityInput.value = item.name;
+            if (weatherCityInput) {
+                weatherCityInput.value = item.name;
+                weatherCityInput.blur();
+            }
             citySuggestions.classList.remove("show");
             suggestionItems = [];
             suggestionIndex = -1;
 
             lastCityName = item.name;
             localStorage.setItem("weatherCityName", item.name);
-            loadWeather(item.lat, item.lon).then(() => {
-                if (weatherCurrentDesc) {
-                    weatherCurrentDesc.textContent = `${item.label} — ${weatherCurrentDesc.textContent}`;
-                }
-            });
+            currentCityLabel = item.label;
+            loadWeather(item.lat, item.lon);
         }
 
         function closeSuggestions() {
@@ -2528,7 +2564,10 @@
                 const setTxt = (id, txt) => {const el = document.getElementById(id); if (el) el.textContent = txt;};
 
                 setTxt("weatherCurrentTemp", `${Math.round(cur.temperature_2m)}°`);
-                setTxt("weatherCurrentDesc", WeatherText(cur.weather_code));
+                const desc = currentCityLabel
+                    ? `${currentCityLabel} — ${WeatherText(cur.weather_code)}`
+                    : WeatherText(cur.weather_code);
+                setTxt("weatherCurrentDesc", desc);
                 const iconEl = document.getElementById("weatherCurrentIcon");
                 if (iconEl) iconEl.textContent = Icon(cur.weather_code, cur.is_day);
 
