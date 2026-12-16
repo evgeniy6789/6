@@ -631,6 +631,12 @@
             padding: 6px 10px;
             border: 1px solid rgba(17, 24, 39, 0.12);
             box-shadow: var(--shadow);
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .weather-city-select:focus-within {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.15);
         }
 
         .weather-city-select select {
@@ -640,6 +646,40 @@
             background: transparent;
             font-weight: 600;
             cursor: pointer;
+        }
+
+        .weather-city-select input {
+            border: none;
+            outline: none;
+            background: transparent;
+            font-weight: 600;
+            font-size: 15px;
+            color: var(--text);
+            min-width: 200px;
+            padding: 2px 0;
+        }
+
+        .weather-city-select input::placeholder {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        #weatherCityGo {
+            all: unset;
+            cursor: pointer;
+            font-size: 16px;
+            line-height: 1;
+            padding: 0 2px;
+            opacity: 0.85;
+            transition: transform .08s, opacity .2s;
+        }
+
+        #weatherCityGo:hover {
+            opacity: 1;
+        }
+
+        #weatherCityGo:active {
+            transform: scale(0.9);
         }
 
         .weather-main {
@@ -1094,6 +1134,133 @@
             color: #7B68EE;
             font-weight: bold;
         }
+
+        @media (max-width: 768px) {
+            .weather-header {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .weather-city-select {
+                width: auto;
+                max-width: 100%;
+                box-sizing: border-box;
+                padding: 5px 7px;
+                gap: 6px;
+            }
+
+            .weather-city-select span {
+                font-size: 12px;
+            }
+
+            .weather-city-select input {
+                flex: 0 1 auto;
+                width: 130px;
+                max-width: 45vw;
+                min-width: 0;
+                font-size: 16px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .weather-city-select {
+                flex-wrap: nowrap;
+                padding: 4px 6px;
+            }
+
+            .weather-city-select span {
+                font-size: 11px;
+                white-space: nowrap;
+            }
+
+            .weather-city-select input {
+                width: 100px;
+                max-width: 40vw;
+                font-size: 16px;
+                min-width: 0;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .weather-city-select {
+                width: auto;
+                padding: 4px 8px;
+                gap: 6px;
+            }
+
+            .weather-city-select span {
+                font-size: 13px;
+            }
+
+            .weather-city-select input {
+                min-width: 0;
+                width: 150px;
+                font-size: 14px;
+            }
+        }
+
+        .weather-city-select {
+            position: relative;
+        }
+
+        .city-suggestions {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background: #ffffff;
+            border: 1px solid rgba(17, 24, 39, 0.12);
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(17, 24, 39, 0.15);
+            overflow: hidden;
+            display: none;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .city-suggestions.show {
+            display: block;
+        }
+
+        .city-suggestion {
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
+            border-bottom: 1px solid rgba(17, 24, 39, 0.06);
+            transition: background .15s;
+        }
+
+        .city-suggestion:last-child {
+            border-bottom: none;
+        }
+
+        .city-suggestion:hover,
+        .city-suggestion.active {
+            background: rgba(14, 165, 233, 0.10);
+        }
+
+        .city-suggestion .city-suggestion-sub {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .city-suggestions {
+                max-height: 220px;
+            }
+
+            .city-suggestion {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -1228,8 +1395,11 @@
                 <div class="weather-header">
                     <div class="weather-title">Погода</div>
                     <div class="weather-city-select">
-                        <span>Город:</span>
-                        <select id="weatherCitySelect"></select>
+                        <span class="city-icon">📍</span>
+                        <input id="weatherCityInput" type="text" placeholder="Город, посёлок, деревня..."
+                            autocomplete="off" />
+                        <button id="weatherCityGo" aria-label="Найти">🔍</button>
+                        <div id="citySuggestions" class="city-suggestions"></div>
                     </div>
                 </div>
 
@@ -1334,18 +1504,18 @@
         };
 
         const ZODIAC_ANIMALS_CORRECT = [
-            { name: 'Крыса', emoji: '🐀' },
-            { name: 'Бык', emoji: '🐂' },
-            { name: 'Тигр', emoji: '🐅' },
-            { name: 'Кролик', emoji: '🐇' },
-            { name: 'Дракон', emoji: '🐉' },
-            { name: 'Змея', emoji: '🐍' },
-            { name: 'Лошадь', emoji: '🐎' },
-            { name: 'Коза', emoji: '🐐' },
-            { name: 'Обезьяна', emoji: '🐒' },
-            { name: 'Петух', emoji: '🐓' },
-            { name: 'Собака', emoji: '🐕' },
-            { name: 'Свинья', emoji: '🐖' }
+            {name: 'Крыса', emoji: '🐀'},
+            {name: 'Бык', emoji: '🐂'},
+            {name: 'Тигр', emoji: '🐅'},
+            {name: 'Кролик', emoji: '🐇'},
+            {name: 'Дракон', emoji: '🐉'},
+            {name: 'Змея', emoji: '🐍'},
+            {name: 'Лошадь', emoji: '🐎'},
+            {name: 'Коза', emoji: '🐐'},
+            {name: 'Обезьяна', emoji: '🐒'},
+            {name: 'Петух', emoji: '🐓'},
+            {name: 'Собака', emoji: '🐕'},
+            {name: 'Свинья', emoji: '🐖'}
         ];
 
         const WEEKDAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -1395,18 +1565,18 @@
             chipYear.appendChild(opt);
         }
 
-        function pad2(n) { return String(n).padStart(2, '0'); }
-        function ymd(date) { return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
-        function md(date) { return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`; }
-        function isWeekend(date) { const d = date.getDay(); return d === 0 || d === 6; }
+        function pad2(n) {return String(n).padStart(2, '0');}
+        function ymd(date) {return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;}
+        function md(date) {return `${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;}
+        function isWeekend(date) {const d = date.getDay(); return d === 0 || d === 6;}
         function isToday(date) {
             const t = new Date();
             return date.getFullYear() === t.getFullYear() &&
                 date.getMonth() === t.getMonth() &&
                 date.getDate() === t.getDate();
         }
-        function monthTitle(date) { return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`; }
-        function clampYear(y) { if (y < 1970) return 1970; if (y > 2099) return 2099; return y; }
+        function monthTitle(date) {return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;}
+        function clampYear(y) {if (y < 1970) return 1970; if (y > 2099) return 2099; return y;}
 
         function getZodiacAnimal(year) {
             const startYear = 1900;
@@ -1519,17 +1689,17 @@
 
         document.addEventListener('touchstart', (e) => {
             if (!e.target.closest('.day')) hideTooltip();
-        }, { passive: true });
+        }, {passive: true});
 
         document.addEventListener('mousedown', (e) => {
             if (!e.target.closest('.day')) hideTooltip();
         });
 
-        window.addEventListener('scroll', hideTooltip, { passive: true });
+        window.addEventListener('scroll', hideTooltip, {passive: true});
 
         [startDays, endDays].forEach(container => {
             if (container) {
-                container.addEventListener('touchstart', hideTooltip, { passive: true });
+                container.addEventListener('touchstart', hideTooltip, {passive: true});
             }
         });
 
@@ -1947,7 +2117,7 @@
             container.addEventListener('touchstart', e => {
                 startX = e.changedTouches[0].clientX;
                 startY = e.changedTouches[0].clientY;
-            }, { passive: true });
+            }, {passive: true});
 
             container.addEventListener('touchend', e => {
                 const endX = e.changedTouches[0].clientX;
@@ -1974,36 +2144,208 @@
         addSwipeNavigation(startDays, 'start');
         addSwipeNavigation(endDays, 'end');
 
-        const cityRegistry = {
-            "Куртамыш": { lat: 54.910156, lon: 64.427990 },
-            "Курган": { lat: 55.441004, lon: 65.341118 },
-            "Тюмень": { lat: 57.152985, lon: 65.541227 },
-            "Челябинск": { lat: 55.159902, lon: 61.402554 },
-            "Екатеринбург": { lat: 56.837435, lon: 60.597636 },
-            "Москва": { lat: 55.755864, lon: 37.617698 },
-            "Санкт-Петербург": { lat: 59.938784, lon: 30.314997, },
-            "Новосибирск": { lat: 55.030204, lon: 82.920430, }
-        };
-
-        const weatherCitySelect = document.querySelector("#weatherCitySelect");
+        const weatherCityInput = document.querySelector("#weatherCityInput");
+        const weatherCityGo = document.querySelector("#weatherCityGo");
         const weatherCurrentIcon = document.querySelector("#weatherCurrentIcon");
         const weatherCurrentTemp = document.querySelector("#weatherCurrentTemp");
         const weatherCurrentDesc = document.querySelector("#weatherCurrentDesc");
         const weatherCurrentExtra = document.querySelector("#weatherCurrentExtra");
         const weatherHourlyContainer = document.querySelector("#weatherHourlyContainer");
 
-        if (weatherCitySelect) {
-            Object.keys(cityRegistry).forEach(cityName => {
-                const opt = document.createElement("option");
-                opt.value = cityName;
-                opt.textContent = cityName;
-                weatherCitySelect.appendChild(opt);
+        let lastCityName = localStorage.getItem("weatherCityName") || "Куртамыш";
+
+        async function geocodeCity(name) {
+            // Сначала пробуем Open-Meteo Geocoding
+            try {
+                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(name)}&count=1&language=ru&format=json`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if (data.results && data.results.length) {
+                    const r = data.results[0];
+                    return {
+                        lat: r.latitude,
+                        lon: r.longitude,
+                        label: [r.name, r.admin1, r.country].filter(Boolean).join(", ")
+                    };
+                }
+            } catch (e) { /* пробуем следующий источник */}
+
+            // Fallback: Nominatim (лучше находит деревни и посёлки)
+            try {
+                const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name)}&format=json&limit=1&accept-language=ru`;
+                const res = await fetch(url, {headers: {"Accept": "application/json"}});
+                const data = await res.json();
+                if (data && data.length) {
+                    const r = data[0];
+                    return {
+                        lat: parseFloat(r.lat),
+                        lon: parseFloat(r.lon),
+                        label: r.display_name
+                    };
+                }
+            } catch (e) { /* не найдено */}
+
+            return null;
+        }
+
+        async function initWeatherByName(name) {
+            if (!name) return;
+            const city = await geocodeCity(name);
+            if (!city) {
+                if (weatherCurrentDesc) weatherCurrentDesc.textContent = "Населённый пункт не найден";
+                return;
+            }
+            lastCityName = name;
+            localStorage.setItem("weatherCityName", name);
+            await loadWeather(city.lat, city.lon);
+
+            if (weatherCurrentDesc) {
+                weatherCurrentDesc.textContent = `${city.label} — ${weatherCurrentDesc.textContent}`;
+            }
+        }
+
+        const citySuggestions = document.querySelector("#citySuggestions");
+        let suggestionItems = [];
+        let suggestionIndex = -1;
+        let suggestTimer = null;
+
+        async function fetchCitySuggestions(query) {
+            if (!citySuggestions) return;
+            if (!query || query.length < 2) {
+                citySuggestions.classList.remove("show");
+                citySuggestions.innerHTML = "";
+                suggestionItems = [];
+                suggestionIndex = -1;
+                return;
+            }
+
+            try {
+                const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=ru&format=json`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const results = (data.results || []).map(r => ({
+                    lat: r.latitude,
+                    lon: r.longitude,
+                    name: r.name,
+                    label: [r.name, r.admin1, r.country].filter(Boolean).join(", ")
+                }));
+                renderCitySuggestions(results);
+            } catch (e) {
+                citySuggestions.classList.remove("show");
+            }
+        }
+
+        function renderCitySuggestions(items) {
+            if (!citySuggestions) return;
+            suggestionItems = items;
+            suggestionIndex = -1;
+            citySuggestions.innerHTML = "";
+
+            if (!items.length) {
+                citySuggestions.classList.remove("show");
+                return;
+            }
+
+            items.forEach((item, i) => {
+                const div = document.createElement("div");
+                div.className = "city-suggestion";
+                div.innerHTML = `<span>${item.name}</span><span class="city-suggestion-sub">${item.label}</span>`;
+                div.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    selectSuggestion(i);
+                });
+                citySuggestions.appendChild(div);
             });
 
-            weatherCitySelect.addEventListener("change", (event) => {
-                initWeather(event.target.value);
+            citySuggestions.classList.add("show");
+        }
+
+        function highlightSuggestion(idx) {
+            if (!citySuggestions) return;
+            const children = citySuggestions.querySelectorAll(".city-suggestion");
+            children.forEach((el, i) => el.classList.toggle("active", i === idx));
+        }
+
+        function selectSuggestion(idx) {
+            const item = suggestionItems[idx];
+            if (!item) return;
+            if (weatherCityInput) weatherCityInput.value = item.name;
+            citySuggestions.classList.remove("show");
+            suggestionItems = [];
+            suggestionIndex = -1;
+
+            lastCityName = item.name;
+            localStorage.setItem("weatherCityName", item.name);
+            loadWeather(item.lat, item.lon).then(() => {
+                if (weatherCurrentDesc) {
+                    weatherCurrentDesc.textContent = `${item.label} — ${weatherCurrentDesc.textContent}`;
+                }
             });
         }
+
+        function closeSuggestions() {
+            if (!citySuggestions) return;
+            citySuggestions.classList.remove("show");
+            suggestionItems = [];
+            suggestionIndex = -1;
+        }
+
+        function applyCityInput() {
+            if (!weatherCityInput) return;
+            const name = weatherCityInput.value.trim();
+            if (!name) return;
+            closeSuggestions();
+            initWeatherByName(name);
+        }
+
+        if (weatherCityGo) weatherCityGo.addEventListener("click", applyCityInput);
+
+        if (weatherCityInput) {
+            weatherCityInput.value = lastCityName;
+
+            weatherCityInput.addEventListener("input", () => {
+                const q = weatherCityInput.value.trim();
+                clearTimeout(suggestTimer);
+                if (q.length < 2) {
+                    closeSuggestions();
+                    return;
+                }
+                suggestTimer = setTimeout(() => fetchCitySuggestions(q), 250);
+            });
+
+            weatherCityInput.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    if (suggestionItems.length) {
+                        suggestionIndex = (suggestionIndex + 1) % suggestionItems.length;
+                        highlightSuggestion(suggestionIndex);
+                    }
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    if (suggestionItems.length) {
+                        suggestionIndex = (suggestionIndex - 1 + suggestionItems.length) % suggestionItems.length;
+                        highlightSuggestion(suggestionIndex);
+                    }
+                } else if (e.key === "Enter") {
+                    e.preventDefault();
+                    if (suggestionIndex >= 0 && suggestionItems[suggestionIndex]) {
+                        selectSuggestion(suggestionIndex);
+                    } else {
+                        applyCityInput();
+                    }
+                } else if (e.key === "Escape") {
+                    closeSuggestions();
+                }
+            });
+
+            weatherCityInput.addEventListener("blur", () => {
+                setTimeout(closeSuggestions, 150);
+            });
+        }
+
+        document.addEventListener("mousedown", (e) => {
+            if (!e.target.closest(".weather-city-select")) closeSuggestions();
+        });
 
         function getSunPhaseAndCompass(currentTimeStr, sunriseStr, sunsetStr) {
             if (!sunriseStr || !sunsetStr) return "☀️ День в разгаре";
@@ -2059,7 +2401,7 @@
         }
 
         function getTimeUntilNextEvent(currentTimeStr, sunriseStr, sunsetStr) {
-            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+            const toMinutes = (t) => {const [h, m] = t.split(':').map(Number); return h * 60 + m;};
             const nowM = toMinutes(currentTimeStr);
             const riseM = toMinutes(sunriseStr);
             const setM = toMinutes(sunsetStr);
@@ -2164,20 +2506,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            initWeather();
-            setInterval(initWeather, 900000);
+            initWeatherByName(lastCityName);
+            setInterval(() => {
+                if (lastCityName) initWeatherByName(lastCityName);
+            }, 900000);
         });
-
-        async function initWeather(cityName = "Куртамыш") {
-            const cityData = cityRegistry[cityName];
-
-            if (cityData) {
-                await loadWeather(cityData.lat, cityData.lon);
-
-                const cityLabel = document.querySelector('.city-name');
-                if (cityLabel) cityLabel.innerText = cityName;
-            }
-        }
 
         async function loadWeather(lat, lon) {
             const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,surface_pressure&hourly=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation_probability,weather_code,is_day,precipitation&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,weather_code&past_days=1&timezone=auto`;
@@ -2192,7 +2525,7 @@
                 const hourIdx = now.getHours();
                 const todayIdx = hourIdx + 24;
 
-                const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+                const setTxt = (id, txt) => {const el = document.getElementById(id); if (el) el.textContent = txt;};
 
                 setTxt("weatherCurrentTemp", `${Math.round(cur.temperature_2m)}°`);
                 setTxt("weatherCurrentDesc", WeatherText(cur.weather_code));
@@ -2272,10 +2605,10 @@
 
                     if (currentStr > sunsetTime || currentStr < sunriseTime) {
                         if (greetingEl) greetingEl.innerText = "Доброй ночи! 🌙";
-                        if (musicBtn) { musicBtn.style.borderColor = "#ff00ff"; musicBtn.style.boxShadow = "0 0 15px #ff00ff"; }
+                        if (musicBtn) {musicBtn.style.borderColor = "#ff00ff"; musicBtn.style.boxShadow = "0 0 15px #ff00ff";}
                     } else {
                         if (greetingEl) greetingEl.innerText = "Добрый день! ☀️";
-                        if (musicBtn) { musicBtn.style.borderColor = "#adff2f"; musicBtn.style.boxShadow = "0 0 15px #adff2f"; }
+                        if (musicBtn) {musicBtn.style.borderColor = "#adff2f"; musicBtn.style.boxShadow = "0 0 15px #adff2f";}
                     }
                 }
 
@@ -2322,7 +2655,7 @@
                 renderHourly(data);
                 renderSevenDays(data);
                 loadLastYearWeather(lat, lon, cur.temperature_2m);
-            } catch (e) { console.error("Ошибка:", e); }
+            } catch (e) {console.error("Ошибка:", e);}
         }
 
         function renderSevenDays(data) {
@@ -2336,7 +2669,7 @@
                 const dayLabel = i === 1 ? "Сегодня" : WEEKDAYS[(date.getDay() === 0 ? 6 : date.getDay() - 1)];
 
                 const card = document.createElement("div");
-                card.className = "weather-hour-card"; // Используем ваш существующий класс для стиля
+                card.className = "weather-hour-card";
                 card.innerHTML = `
             <div class="weather-hour-time">${dayLabel}</div>
             <div class="weather-hour-icon">${Icon(daily.weather_code[i], 1)}</div>
@@ -2422,16 +2755,6 @@
             if (typeof updateArrows === "function") updateArrows();
         }
 
-        if (weatherCitySelect) {
-            weatherCitySelect.addEventListener("change", () => {
-                const [lat, lon] = weatherCitySelect.value.split(",");
-                loadWeather(lat, lon);
-            });
-
-            const [lat0, lon0] = weatherCitySelect.value.split(",");
-            loadWeather(lat0, lon0);
-        }
-
         const hourlyScroll = document.getElementById("weatherHourlyContainer");
         const btnPrev = document.getElementById("hour-prev");
         const btnNext = document.getElementById("hour-next");
@@ -2478,7 +2801,7 @@
 
             if (!s || !p || !n) return;
 
-            const { scrollLeft, scrollWidth, clientWidth } = s;
+            const {scrollLeft, scrollWidth, clientWidth} = s;
 
             const isAtStart = scrollLeft <= 2;
             p.style.opacity = isAtStart ? "0" : "1";
