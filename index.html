@@ -1491,6 +1491,16 @@
         <span id="tooltipText"></span>
     </div>
     <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        window.addEventListener('beforeunload', () => {
+            window.scrollTo(0, 0);
+        });
+        window.addEventListener('load', () => {
+            window.scrollTo(0, 0);
+        });
+
         const HOLIDAYS_RU = {
             '01-01': { name: 'Новый год', emoji: '🎄' },
             '01-02': { name: 'Новогодние каникулы', emoji: '🎄' },
@@ -2117,6 +2127,10 @@
         updateClock();
         updateSummary();
         updateSingleCalendar(selectedStart);
+
+        if (isToday(t)) {
+            window.scrollTo(0, 0);
+        }
 
         setInterval(() => {
             updateClock();
