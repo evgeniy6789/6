@@ -1266,7 +1266,7 @@
             }
         }
 
-                ::selection {
+        ::selection {
             background: transparent;
             color: #7B68EE;
             font-weight: bold;
@@ -1662,7 +1662,7 @@
 
         function renderHolidayValue(el, holiday, memorial) {
             el.classList.remove('rainbow-text', 'type-none', 'type-holiday',
-                                'type-weekend', 'type-working');
+                'type-weekend', 'type-working');
             el.innerHTML = '';
 
             const source = holiday || memorial;
@@ -2270,7 +2270,7 @@
 
             try {
                 const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(name)}&format=json&limit=1&accept-language=ru&addressdetails=1`;
-                const res = await fetch(url, {headers: {"Accept": "application/json"}});
+                const res = await fetch(url, { headers: { "Accept": "application/json" } });
                 const data = await res.json();
                 if (data && data.length) {
                     const r = data[0];
@@ -2511,7 +2511,7 @@
         }
 
         function getTimeUntilNextEvent(currentTimeStr, sunriseStr, sunsetStr) {
-            const toMinutes = (t) => {const [h, m] = t.split(':').map(Number); return h * 60 + m;};
+            const toMinutes = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
             const nowM = toMinutes(currentTimeStr);
             const riseM = toMinutes(sunriseStr);
             const setM = toMinutes(sunsetStr);
@@ -2635,7 +2635,7 @@
                 const hourIdx = now.getHours();
                 const todayIdx = hourIdx + 24;
 
-                const setTxt = (id, txt) => {const el = document.getElementById(id); if (el) el.textContent = txt;};
+                const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
 
                 setTxt("weatherCurrentTemp", `${Math.round(cur.temperature_2m)}°`);
                 const desc = currentCityLabel
@@ -2718,10 +2718,10 @@
 
                     if (currentStr > sunsetTime || currentStr < sunriseTime) {
                         if (greetingEl) greetingEl.innerText = "Доброй ночи! 🌙";
-                        if (musicBtn) {musicBtn.style.borderColor = "#ff00ff"; musicBtn.style.boxShadow = "0 0 15px #ff00ff";}
+                        if (musicBtn) { musicBtn.style.borderColor = "#ff00ff"; musicBtn.style.boxShadow = "0 0 15px #ff00ff"; }
                     } else {
                         if (greetingEl) greetingEl.innerText = "Добрый день! ☀️";
-                        if (musicBtn) {musicBtn.style.borderColor = "#adff2f"; musicBtn.style.boxShadow = "0 0 15px #adff2f";}
+                        if (musicBtn) { musicBtn.style.borderColor = "#adff2f"; musicBtn.style.boxShadow = "0 0 15px #adff2f"; }
                     }
                 }
 
@@ -2768,7 +2768,7 @@
                 renderHourly(data);
                 renderSevenDays(data);
                 loadLastYearWeather(lat, lon, cur.temperature_2m);
-            } catch (e) {console.error("Ошибка:", e);}
+            } catch (e) { console.error("Ошибка:", e); }
         }
 
         function renderSevenDays(data) {
@@ -2914,7 +2914,7 @@
 
             if (!s || !p || !n) return;
 
-            const {scrollLeft, scrollWidth, clientWidth} = s;
+            const { scrollLeft, scrollWidth, clientWidth } = s;
 
             const isAtStart = scrollLeft <= 2;
             p.style.opacity = isAtStart ? "0" : "1";
